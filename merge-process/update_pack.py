@@ -351,10 +351,14 @@ def publish(version, zips, prerelease, tag, notes, yes=False, ptu=False):
         run('git', 'add', '-A')
         run('git', 'commit', '-m', msg)
         run('git', 'push')
+    stale = [r['tagName'] for r in releases() if r['isPrerelease'] and r['tagName'] != tag] if ptu else []
     cmd = ['gh', 'release', 'create', tag, *[str(z) for z in zips], '--repo', REPO, '--target', 'main', '--title', title, '--notes', notes]
     if prerelease:
         cmd.append('--prerelease')
     run(*cmd)
+    for old_tag in stale:
+        print(f'    Removing outdated pre-release {old_tag}')
+        run('gh', 'release', 'delete', old_tag, '--repo', REPO, '--cleanup-tag', '--yes')
     print('Done.')
 
 def main():
